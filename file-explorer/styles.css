@@ -196,6 +196,31 @@ footer { margin-top: 8px; color: #8490a3; font-size: 11px; text-align: center; }
 .editor-dialog .inline-message { flex: 0 0 auto; margin: 0; padding: 4px 8px; }
 .editor-content-field { min-height: 0; flex: 1; margin: 0; }
 .editor-content-field textarea { flex: 1; min-height: 0; height: 100%; resize: none; padding: 8px; border-radius: 4px; color: #000; font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; line-height: 1.55; tab-size: 2; }
+.markdown-editor-container { position: relative; display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; }
+#editor-toc { flex: 0 0 auto; margin: 2px 0 6px; border: 1px solid #e4e6eb; border-radius: 8px; background: #fff; }
+#editor-toc summary { padding: 7px 10px; color: #30343b; font-size: 12px; font-weight: 600; cursor: pointer; }
+#toc-scroll-wrap { position: relative; }
+#editor-toc-list { max-height: 28vh; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; margin: 0; padding: 0 16px 8px 10px; list-style: none; }
+#editor-toc-list::-webkit-scrollbar { display: none; }
+#editor-toc-list.is-expanded { max-height: none; overflow: visible; }
+#editor-toc-list li { margin: 2px 0; }
+#editor-toc-list a { display: inline-block; padding: 3px 0; color: #555b66; font-size: 12px; line-height: 1.4; text-decoration: none; }
+#editor-toc-list a:hover { color: #4f5bd5; text-decoration: underline; }
+#toc-scrollbar-track { position: absolute; top: 0; right: 4px; bottom: 8px; width: 5px; border-radius: 5px; background: #edf0f4; touch-action: none; cursor: pointer; }
+#toc-scrollbar-track[hidden], #toc-view-toggle[hidden] { display: none; }
+#toc-scrollbar-thumb { position: absolute; top: 0; left: 0; width: 100%; min-height: 18px; border-radius: inherit; background: #8d95a3; }
+#toc-view-toggle { margin: 0 10px 5px; padding: 3px 7px; border: 1px solid #d8dbe2; border-radius: 6px; background: #f8f9fb; color: #555b66; font: 11px/1.3 system-ui, sans-serif; cursor: pointer; }
+#markdown-editor { min-height: 0; flex: 1; overflow: auto; border: 1px solid #e4e6eb; border-radius: 10px; background: #fff; }
+#markdown-editor .milkdown { min-height: 100%; }
+#markdown-editor .ProseMirror { min-height: 100%; outline: none; color: #000; }
+#page-scroll-controls { position: absolute; right: 8px; bottom: 12px; z-index: 1001; display: flex; flex-direction: column; gap: 4px; }
+#page-scroll-controls button { display: grid; width: 28px; height: 28px; place-items: center; padding: 0; border: 1px solid #d4d6dc; border-radius: 6px; background: #fff; color: #555b66; font: 16px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 1px 4px rgb(0 0 0 / 12%); }
+@media (max-width: 600px) {
+  #markdown-editor { border: 0; border-radius: 0; }
+  #markdown-editor .ProseMirror { padding: 0 8px !important; }
+  #markdown-editor .prosemirror-virtual-cursor { display: none !important; }
+  #markdown-editor .ProseMirror.virtual-cursor-enabled { caret-color: auto; }
+}
 .hidden { display: none !important; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 

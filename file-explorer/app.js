@@ -6,6 +6,8 @@ const LAST_CONNECTION_KEY = 'file-explorer-last-connection'
 const LAST_VIEW_KEY = 'file-explorer-last-view'
 const AUTO_SAVE_KEY = 'file-explorer-auto-save'
 const EDITOR_FONT_SIZE_KEY = 'file-explorer-editor-font-size'
+const TOC_OPEN_KEY = 'file-explorer-markdown-toc-open'
+const TOC_EXPANDED_KEY = 'file-explorer-markdown-toc-expanded'
 const MIN_EDITOR_FONT_SIZE = 8
 const MAX_EDITOR_FONT_SIZE = 32
 
@@ -52,6 +54,14 @@ const editorMessage = document.querySelector('#editor-message')
 const editorTitle = document.querySelector('#editor-title')
 const editorModeIndicator = document.querySelector('#editor-mode-indicator')
 const editorContent = document.querySelector('#file-content')
+const plainEditorContainer = document.querySelector('#plain-editor-container')
+const markdownEditorContainer = document.querySelector('#markdown-editor-container')
+const markdownEditorRoot = document.querySelector('#markdown-editor')
+const tocContainer = document.querySelector('#editor-toc')
+const tocList = document.querySelector('#editor-toc-list')
+const tocViewToggle = document.querySelector('#toc-view-toggle')
+const tocScrollbarTrack = document.querySelector('#toc-scrollbar-track')
+const tocScrollbarThumb = document.querySelector('#toc-scrollbar-thumb')
 const editorFontSizeValue = document.querySelector('#editor-font-size-value')
 const decreaseFontSizeButton = document.querySelector('#decrease-font-size-button')
 const increaseFontSizeButton = document.querySelector('#increase-font-size-button')
@@ -71,10 +81,20 @@ let activeConnection
 let deviceName = ''
 let activeMarkerPath = ''
 let editorReadOnly = false
+let editorOpening = false
 let markerReleasePromise = Promise.resolve()
 let suppressCloseHistoryBack = false
 let autoSaveEnabled = getAutoSavePreference()
 let editorFontSize = getEditorFontSize()
+let markdownEditorMode = false
+let markdownEditorInstance
+let markdownEditorGeneration = 0
+let markdownEditorCleanup
+let markdownEditorCreatePromise = Promise.resolve()
+let markdownEditorDestroyPromise = Promise.resolve()
+let markdownEditorModulePromise
+let currentEditorContents = ''
+let tocExpanded = false
 let autoSaveTimer
 let saveStatusTimer
 let saveInProgress = false
@@ -82,9 +102,239 @@ let saveIndicatorStatus = ''
 
 function updateEditorFontSize() {
   editorContent.style.fontSize = `${editorFontSize}px`
+  markdownEditorRoot.style.fontSize = `${editorFontSize}px`
+  markdownEditorRoot.querySelector('.ProseMirror')?.style.setProperty('font-size', `${editorFontSize}px`)
   editorFontSizeValue.textContent = `${editorFontSize}px`
   decreaseFontSizeButton.disabled = editorFontSize <= MIN_EDITOR_FONT_SIZE
   increaseFontSizeButton.disabled = editorFontSize >= MAX_EDITOR_FONT_SIZE
+}
+
+function getEditorContents() {
+  return markdownEditorMode
+    ? markdownEditorInstance?.getMarkdown() ?? currentEditorContents
+    : editorContent.value
+}
+
+function handleEditorContentChanged(contents) {
+  currentEditorContents = contents
+  if (saveIndicatorStatus === 'success') showSaveIndicator('')
+  if (autoSaveEnabled) scheduleAutoSave()
+}
+
+function updateTocScrollbar() {
+  const fixedHeight = window.innerHeight * 0.28
+  const exceedsFixedHeight = tocList.scrollHeight > fixedHeight + 1
+  const hasOverflow = tocList.scrollHeight > tocList.clientHeight + 1
+  tocViewToggle.hidden = !exceedsFixedHeight
+  tocScrollbarTrack.hidden = tocExpanded || !hasOverflow
+  if (!hasOverflow || tocExpanded) return
+
+  const trackHeight = tocScrollbarTrack.clientHeight
+  if (!trackHeight) return
+  const thumbHeight = Math.max(18, trackHeight * tocList.clientHeight / tocList.scrollHeight)
+  const maxThumbTop = trackHeight - thumbHeight
+  const scrollRatio = tocList.scrollTop / (tocList.scrollHeight - tocList.clientHeight)
+  tocScrollbarThumb.style.height = `${thumbHeight}px`
+  tocScrollbarThumb.style.transform = `translateY(${maxThumbTop * scrollRatio}px)`
+}
+
+function applyTocView() {
+  tocList.classList.toggle('is-expanded', tocExpanded)
+  tocViewToggle.textContent = tocExpanded ? 'Show less' : 'Show all'
+  tocViewToggle.setAttribute('aria-pressed', String(tocExpanded))
+  requestAnimationFrame(updateTocScrollbar)
+}
+
+function refreshMarkdownToc() {
+  const headings = markdownEditorRoot.querySelectorAll('.ProseMirror h1, .ProseMirror h2, .ProseMirror h3, .ProseMirror h4, .ProseMirror h5, .ProseMirror h6')
+  const slugCounts = new Map()
+  tocList.replaceChildren()
+  headings.forEach((heading, index) => {
+    const title = heading.textContent.trim() || '(empty heading)'
+    const baseSlug = title
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || `heading-${index + 1}`
+    const occurrence = (slugCounts.get(baseSlug) || 0) + 1
+    slugCounts.set(baseSlug, occurrence)
+    const id = occurrence === 1 ? baseSlug : `${baseSlug}-${occurrence}`
+    heading.id = id
+
+    const item = document.createElement('li')
+    item.style.paddingLeft = `${(Number(heading.tagName.slice(1)) - 1) * 12}px`
+    const link = document.createElement('a')
+    link.href = `#${id}`
+    link.dataset.headingId = id
+    link.textContent = title
+    item.appendChild(link)
+    tocList.appendChild(item)
+  })
+  requestAnimationFrame(updateTocScrollbar)
+}
+
+function readTocPreference(key, fallback = false) {
+  try {
+    const value = localStorage.getItem(key)
+    return value === null ? fallback : value === 'true'
+  } catch (error) {
+    console.warn('Could not read saved Markdown editor preferences.', error)
+    return fallback
+  }
+}
+
+tocContainer.open = readTocPreference(TOC_OPEN_KEY)
+tocExpanded = readTocPreference(TOC_EXPANDED_KEY)
+applyTocView()
+
+tocList.addEventListener('scroll', updateTocScrollbar, { passive: true })
+window.addEventListener('resize', updateTocScrollbar)
+tocContainer.addEventListener('toggle', () => {
+  requestAnimationFrame(updateTocScrollbar)
+  try {
+    localStorage.setItem(TOC_OPEN_KEY, String(tocContainer.open))
+  } catch (error) {
+    console.warn('Could not save TOC open state.', error)
+  }
+})
+tocViewToggle.addEventListener('click', () => {
+  tocExpanded = !tocExpanded
+  applyTocView()
+  try {
+    localStorage.setItem(TOC_EXPANDED_KEY, String(tocExpanded))
+  } catch (error) {
+    console.warn('Could not save TOC view state.', error)
+  }
+})
+tocList.addEventListener('click', event => {
+  const link = event.target.closest('a[data-heading-id]')
+  if (!link) return
+  event.preventDefault()
+  markdownEditorRoot.querySelector(`#${CSS.escape(link.dataset.headingId)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+})
+tocScrollbarTrack.addEventListener('pointerdown', event => {
+  const rect = tocScrollbarTrack.getBoundingClientRect()
+  const thumbHeight = tocScrollbarThumb.getBoundingClientRect().height
+  if (rect.height <= thumbHeight) return
+  const targetTop = Math.max(0, Math.min(rect.height - thumbHeight, event.clientY - rect.top - thumbHeight / 2))
+  tocList.scrollTop = targetTop / (rect.height - thumbHeight) * (tocList.scrollHeight - tocList.clientHeight)
+  tocScrollbarTrack.setPointerCapture(event.pointerId)
+  event.preventDefault()
+})
+tocScrollbarTrack.addEventListener('pointermove', event => {
+  if (!tocScrollbarTrack.hasPointerCapture(event.pointerId)) return
+  const rect = tocScrollbarTrack.getBoundingClientRect()
+  const thumbHeight = tocScrollbarThumb.getBoundingClientRect().height
+  if (rect.height <= thumbHeight) return
+  const targetTop = Math.max(0, Math.min(rect.height - thumbHeight, event.clientY - rect.top - thumbHeight / 2))
+  tocList.scrollTop = targetTop / (rect.height - thumbHeight) * (tocList.scrollHeight - tocList.clientHeight)
+})
+document.querySelector('#scroll-to-top').addEventListener('click', () => {
+  markdownEditorRoot.scrollTo({ top: 0, behavior: 'smooth' })
+})
+document.querySelector('#scroll-to-bottom').addEventListener('click', () => {
+  markdownEditorRoot.scrollTo({ top: markdownEditorRoot.scrollHeight, behavior: 'smooth' })
+})
+
+function destroyMarkdownEditor() {
+  markdownEditorGeneration++
+  markdownEditorCleanup?.()
+  markdownEditorCleanup = undefined
+  const generation = markdownEditorGeneration
+  markdownEditorDestroyPromise = markdownEditorDestroyPromise.catch(() => {}).then(async () => {
+    try {
+      await markdownEditorCreatePromise
+    } catch {}
+    const instance = markdownEditorInstance
+    markdownEditorInstance = undefined
+    if (instance) await instance.destroy()
+    if (generation === markdownEditorGeneration) markdownEditorRoot.replaceChildren()
+  })
+  return markdownEditorDestroyPromise
+}
+
+async function createMarkdownEditor(contents, readonly) {
+  await destroyMarkdownEditor()
+  const generation = markdownEditorGeneration
+  try {
+    markdownEditorModulePromise ||= import('https://esm.sh/@milkdown/crepe@7.23.0?bundle')
+    let milkdownModule
+    try {
+      milkdownModule = await markdownEditorModulePromise
+    } catch (error) {
+      markdownEditorModulePromise = undefined
+      throw error
+    }
+    const { Crepe } = milkdownModule
+    if (generation !== markdownEditorGeneration) return null
+
+    const crepe = new Crepe({ root: markdownEditorRoot, defaultValue: contents })
+    markdownEditorInstance = crepe
+    markdownEditorCreatePromise = crepe.create()
+    await markdownEditorCreatePromise
+    if (generation !== markdownEditorGeneration || !editorDialog.open) {
+      if (markdownEditorInstance === crepe) markdownEditorInstance = undefined
+      await crepe.destroy()
+      return null
+    }
+
+    crepe.setReadonly(readonly)
+    crepe.on(listener => {
+      listener.markdownUpdated((_ctx, markdown) => {
+        currentEditorContents = markdown
+        handleEditorContentChanged(markdown)
+        requestAnimationFrame(refreshMarkdownToc)
+      })
+    })
+
+    const proseMirror = markdownEditorRoot.querySelector('.ProseMirror')
+    if (proseMirror) {
+      proseMirror.style.setProperty('padding-top', '0', 'important')
+      proseMirror.style.fontSize = `${editorFontSize}px`
+      proseMirror.style.color = '#000'
+    }
+    refreshMarkdownToc()
+
+    if (matchMedia('(max-width: 768px), (pointer: coarse)').matches) {
+      let repositionTimer
+      const repositionToolbar = () => {
+        clearTimeout(repositionTimer)
+        repositionTimer = setTimeout(() => requestAnimationFrame(() => {
+          const toolbar = markdownEditorRoot.querySelector('.milkdown-toolbar[data-show="true"]')
+          const selection = window.getSelection()
+          if (!toolbar || !selection || selection.isCollapsed || !selection.rangeCount) return
+
+          const selectedRect = selection.getRangeAt(0).getBoundingClientRect()
+          const toolbarRect = toolbar.getBoundingClientRect()
+          const offsetParent = toolbar.offsetParent || markdownEditorRoot
+          const parentRect = offsetParent.getBoundingClientRect()
+          const isAboveSelection = toolbarRect.bottom <= selectedRect.top
+          const top = isAboveSelection
+            ? selectedRect.top - parentRect.top + offsetParent.scrollTop - toolbarRect.height - 65
+            : selectedRect.bottom - parentRect.top + offsetParent.scrollTop + 100
+          toolbar.style.setProperty('top', `${top}px`, 'important')
+        }), 120)
+      }
+
+      document.addEventListener('selectionchange', repositionToolbar)
+      markdownEditorRoot.addEventListener('touchend', repositionToolbar)
+      const placementObserver = new MutationObserver(repositionToolbar)
+      placementObserver.observe(markdownEditorRoot, { attributes: true, subtree: true, attributeFilter: ['data-show'] })
+      markdownEditorCleanup = () => {
+        clearTimeout(repositionTimer)
+        document.removeEventListener('selectionchange', repositionToolbar)
+        markdownEditorRoot.removeEventListener('touchend', repositionToolbar)
+        placementObserver.disconnect()
+      }
+    }
+
+    currentEditorContents = crepe.getMarkdown()
+    return currentEditorContents
+  } catch (error) {
+    if (generation === markdownEditorGeneration) await destroyMarkdownEditor()
+    throw error
+  }
 }
 
 function changeEditorFontSize(amount) {
@@ -142,7 +392,7 @@ function showSaveIndicator(status) {
 
 function scheduleAutoSave() {
   clearTimeout(autoSaveTimer)
-  if (!autoSaveEnabled || editorContent.value === originalContents) return
+  if (!autoSaveEnabled || getEditorContents() === originalContents) return
   autoSaveTimer = setTimeout(() => { void saveEditorFile(true) }, 1000)
 }
 
@@ -706,19 +956,27 @@ function isTextType(contentType, name) {
 }
 
 async function openEditor(path, name, forceText = false) {
+  if (editorDialog.open || editorOpening) return
+  editorOpening = true
   let mode
   try {
     mode = await acquireFileMarker(path)
+    if (mode === 'cancel') return
+    await destroyMarkdownEditor()
   } catch (error) {
     await releaseFileMarker(markerPathFor(path)).catch(() => {})
     showMessage(browserMessage, error.message)
     return
+  } finally {
+    editorOpening = false
   }
-  if (mode === 'cancel') return
 
   clearTimeout(autoSaveTimer)
   showSaveIndicator('')
   activeFilePath = path
+  markdownEditorMode = /\.md$/i.test(name)
+  plainEditorContainer.classList.toggle('hidden', markdownEditorMode)
+  markdownEditorContainer.classList.toggle('hidden', !markdownEditorMode)
   editorReadOnly = mode === 'readonly'
   activeMarkerPath = editorReadOnly ? '' : markerPathFor(path)
   forceTextMode = forceText
@@ -727,6 +985,7 @@ async function openEditor(path, name, forceText = false) {
   editorTitle.disabled = editorReadOnly
   editorModeIndicator.classList.toggle('hidden', !editorReadOnly)
   editorContent.value = ''
+  currentEditorContents = ''
   editorContent.disabled = false
   editorContent.readOnly = editorReadOnly
   document.querySelector('#save-file-button').disabled = true
@@ -758,12 +1017,16 @@ editorDialog.addEventListener('close', () => {
       .catch(error => showMessage(browserMessage, error.message))
   }
   clearTimeout(autoSaveTimer)
+  void destroyMarkdownEditor().catch(error => console.error('Unable to destroy the Markdown editor.', error))
   clearTimeout(saveStatusTimer)
   showSaveIndicator('')
   document.removeEventListener('keydown', handleEditorSaveShortcut)
   editorDialog.querySelector('.editor-action-menu')?.removeAttribute('open')
   editorReadOnly = false
   editorContent.readOnly = false
+  plainEditorContainer.classList.remove('hidden')
+  markdownEditorContainer.classList.add('hidden')
+  markdownEditorMode = false
   editorTitle.disabled = false
   editorModeIndicator.classList.add('hidden')
   saveLastView(currentPath)
@@ -796,10 +1059,28 @@ async function reloadEditorFile() {
       return false
     }
     const contents = await response.text()
-    editorContent.value = contents
-    originalContents = contents
+    if (markdownEditorMode) {
+      try {
+        const markdown = await createMarkdownEditor(contents, editorReadOnly)
+        if (markdown === null) return false
+        currentEditorContents = markdown
+      } catch (error) {
+        console.error('Could not initialize Crepe for this Markdown file.', error)
+        markdownEditorMode = false
+        markdownEditorContainer.classList.add('hidden')
+        plainEditorContainer.classList.remove('hidden')
+        editorContent.value = contents
+        editorContent.readOnly = editorReadOnly
+        currentEditorContents = contents
+        showMessage(editorMessage, 'Crepe could not load. This Markdown file is open in plain-text mode.')
+      }
+    } else {
+      editorContent.value = contents
+      currentEditorContents = contents
+    }
+    originalContents = getEditorContents()
     saveButton.disabled = editorReadOnly
-    showMessage(editorMessage, '')
+    if (markdownEditorMode) showMessage(editorMessage, '')
     return true
   } finally {
     reloadButton.disabled = false
@@ -810,7 +1091,7 @@ async function reloadEditorFile() {
 }
 
 document.querySelector('#reload-file-button').addEventListener('click', async () => {
-  if (editorContent.value !== originalContents && !window.confirm('Discard your unsaved edits and reload the latest server version?')) return
+  if (getEditorContents() !== originalContents && !window.confirm('Discard your unsaved edits and reload the latest server version?')) return
   clearTimeout(autoSaveTimer)
   try {
     await reloadEditorFile()
@@ -890,7 +1171,7 @@ editorTitle.addEventListener('click', event => {
 document.querySelector('#delete-file-button').addEventListener('click', async event => {
   event.currentTarget.closest('.action-menu')?.removeAttribute('open')
   const filename = activeFilePath.split('/').at(-1)
-  const hasUnsavedChanges = editorContent.value !== originalContents
+  const hasUnsavedChanges = getEditorContents() !== originalContents
   const warning = hasUnsavedChanges
     ? `Delete "${filename}"? This cannot be undone. Your unsaved changes will be lost.`
     : `Delete "${filename}"? This cannot be undone.`
@@ -910,10 +1191,10 @@ document.querySelector('#delete-file-button').addEventListener('click', async ev
 })
 
 async function saveEditorFile(isAutoSave) {
-  if (saveInProgress || editorContent.value === originalContents) return false
+  if (editorReadOnly || saveInProgress || getEditorContents() === originalContents) return false
 
   const button = document.querySelector('#save-file-button')
-  const contents = editorContent.value
+  const contents = getEditorContents()
   saveInProgress = true
   button.disabled = true
   button.classList.remove('saved')
@@ -924,6 +1205,7 @@ async function saveEditorFile(isAutoSave) {
       body: JSON.stringify({ path: activeFilePath, content: contents })
     })
     originalContents = contents
+    currentEditorContents = contents
     showSaveIndicator('success')
     showMessage(editorMessage, '')
     if (!isAutoSave) {
@@ -939,7 +1221,7 @@ async function saveEditorFile(isAutoSave) {
   } finally {
     saveInProgress = false
     button.disabled = false
-    if (autoSaveEnabled && editorDialog.open && editorContent.value !== originalContents) scheduleAutoSave()
+    if (autoSaveEnabled && editorDialog.open && getEditorContents() !== originalContents) scheduleAutoSave()
   }
 }
 
@@ -960,8 +1242,7 @@ decreaseFontSizeButton.addEventListener('click', () => changeEditorFontSize(-1))
 increaseFontSizeButton.addEventListener('click', () => changeEditorFontSize(1))
 
 editorContent.addEventListener('input', () => {
-  if (saveIndicatorStatus === 'success') showSaveIndicator('')
-  if (autoSaveEnabled) scheduleAutoSave()
+  handleEditorContentChanged(editorContent.value)
 })
 
 document.querySelector('#download-file-button').addEventListener('click', event => {
@@ -991,7 +1272,7 @@ async function downloadFile(path, name, button) {
 }
 
 editorDialog.querySelector('.dialog-close-form').addEventListener('submit', event => {
-  if (editorContent.value !== originalContents && !window.confirm('Discard your unsaved edits?')) event.preventDefault()
+  if (getEditorContents() !== originalContents && !window.confirm('Discard your unsaved edits?')) event.preventDefault()
 })
 
 document.querySelector('#connection-disconnect-button').addEventListener('click', async () => {

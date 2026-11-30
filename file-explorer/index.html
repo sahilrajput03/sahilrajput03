@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111827">
   <title>SFTP File Explorer</title>
-  <link rel="stylesheet" href="./styles.css?cache-bust=v6">
-  <script src="./app.js?cache-bust=v6" defer></script>
+  <link rel="preconnect" href="https://esm.sh">
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="./styles.css?cache-bust=v7">
+  <link rel="stylesheet" href="https://unpkg.com/@milkdown/crepe@7.23.0/theme/common/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/@milkdown/crepe@7.23.0/theme/frame.css">
+  <script src="./app.js?cache-bust=v7" defer></script>
 </head>
 <body>
    <main class="app-shell">
@@ -146,10 +150,27 @@
       </div>
     </div>
     <div id="editor-message" class="inline-message hidden" role="status"></div>
-    <label class="field editor-content-field">
+    <label id="plain-editor-container" class="field editor-content-field">
       <span class="visually-hidden">File contents</span>
       <textarea id="file-content" spellcheck="false" autocomplete="off"></textarea>
     </label>
+    <div id="markdown-editor-container" class="markdown-editor-container hidden">
+      <details id="editor-toc">
+        <summary>Table of Contents (TOC)</summary>
+        <nav aria-label="Table of contents">
+          <button id="toc-view-toggle" type="button" aria-pressed="false">Show all</button>
+          <div id="toc-scroll-wrap">
+            <ul id="editor-toc-list"></ul>
+            <div id="toc-scrollbar-track" aria-hidden="true"><div id="toc-scrollbar-thumb"></div></div>
+          </div>
+        </nav>
+      </details>
+      <div id="markdown-editor" aria-label="Markdown editor"></div>
+      <div id="page-scroll-controls" aria-label="Editor scrolling">
+        <button id="scroll-to-top" type="button" aria-label="Scroll to top" title="Scroll to top">↑</button>
+        <button id="scroll-to-bottom" type="button" aria-label="Scroll to bottom" title="Scroll to bottom">↓</button>
+      </div>
+    </div>
   </dialog>
   <dialog id="file-conflict-dialog" class="file-conflict-dialog">
     <h2>File is already open</h2>
