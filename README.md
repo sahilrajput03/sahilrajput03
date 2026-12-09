@@ -725,6 +725,7 @@ Comparison of kramdown attribute markup vs. plain html markup: Both looks equall
 	- Source: Reference mentioned on the bottom of [this site](https://pocketbase.io/)
 - ❤️Learn Chrome Extension Development: [Click here](https://github.com/sahilrajput03/learn-chrome-extensions)
 - Learn draw.io: [Click here](https://docs.google.com/document/d/1xRr-DQ0qP1clepe7bj-nVEWaJyhPXP4yilzcH00RX1Q/edit?tab=t.0#heading=h.19cv9pa8jh0t)
+- Learn Chess: [Click here](https://docs.google.com/document/d/1Og_KFhe0AlESj82S9CCvSNUo_G96wtmhaIL-j_mGyx4/edit?tab=t.0#heading=h.4xmxrso7vwpy)
 
 ***Note to Sahil: Search Index done from bottom till "Learn React Native" link (moving upwards).***
 
@@ -741,3 +742,4 @@ Comparison of kramdown attribute markup vs. plain html markup: Both looks equall
 
 
 (DeployTrigger: 2)
+
