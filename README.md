@@ -70,18 +70,19 @@
 
 ## Notes
 
-- What does this command do `rg --files -g live.ts -g AGENTS.md -g package.json`?
-	- `rg` — Ripgrep, a fast text-search tool. [ChatGPT](https://chatgpt.com/c/6b138055-4c4c-83ee-82cc-a8624cfaa608)
-		- `--files` — Lists file paths instead of searching file contents.
-		- `-g live.ts` — Includes files named live.ts.
-		- `-g AGENTS.md` — Includes files named AGENTS.md.
-		- `-g package.json` — Includes files named package.json.
+- `rg` — Ripgrep, a fast text-search tool. [ChatGPT](https://chatgpt.com/c/6b138055-4c4c-83ee-82cc-a8624cfaa608)
+	- `--files` — Lists file paths instead of searching file contents.
+	- `-g live.ts` — Includes files named live.ts.
+	- `-g AGENTS.md` — Includes files named AGENTS.md.
+	- `-g package.json` — Includes files named package.json.
 	- **Example output:**
 	```bash
-	package.json
-	src/live.ts
-	src/AGENTS.md
-	scripts/voice-agent/live.ts
+	rg --files -g live.ts -g AGENTS.md -g package.json
+	# OUTPUT:
+	# package.json
+	# src/live.ts
+	# src/AGENTS.md
+	# scripts/voice-agent/live.ts
 	```
 - Proxy Sites of Torrent Sites
 	- [freeproxy.io](https://freeproxy.io/) (earlier `sitenable.com`)
