@@ -50,6 +50,7 @@
   <div style="margin-top: 0.5rem;">
     <label><input id="pomodoro-audio-toggle" type="checkbox" checked> Play audio (via web)</label>
   </div>
+  <button id="download-pomodoro-tasks" type="button">Download tasks (.txt)</button>
 </section>
 
 <details>
@@ -341,6 +342,7 @@
     const taskForm = document.getElementById('add-pomodoro-task-form');
     const taskNameInput = document.getElementById('new-pomodoro-task-name');
     const createTaskButton = document.getElementById('create-pomodoro-task');
+    const downloadTasksButton = document.getElementById('download-pomodoro-tasks');
     const minutesInput = document.getElementById('pomodoro-minutes');
     const secondsInput = document.getElementById('pomodoro-seconds');
     const audioToggle = document.getElementById('pomodoro-audio-toggle');
@@ -360,6 +362,19 @@
     createTaskButton.addEventListener('click', () => {
       taskNameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
       taskNameInput.focus({ preventScroll: true });
+    });
+
+    downloadTasksButton.addEventListener('click', () => {
+      const taskNames = tasks.map((task) => task.name).join('\n'.repeat(11));
+      const file = new Blob([taskNames], { type: 'text/plain;charset=utf-8' });
+      const downloadUrl = URL.createObjectURL(file);
+      const downloadLink = document.createElement('a');
+      downloadLink.href = downloadUrl;
+      downloadLink.download = 'tasks.txt';
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
     });
 
     const openAlarmHandleDatabase = () => new Promise((resolve, reject) => {
