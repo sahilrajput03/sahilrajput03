@@ -70,6 +70,7 @@
 
 ## Notes
 
+- [https://omne.koumalabs.org/en/reading/immersive](https://omne.koumalabs.org/en/reading/immersive)
 - Proxy Sites of Torrent Sites
 	- [freeproxy.io](https://freeproxy.io/) (earlier `sitenable.com`)
 		- 1337x: [proxied](https://freeproxy.io/o.php?u=http://1337x.to), [https://1337x.to](https://1337x.to/)
