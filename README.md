@@ -78,6 +78,7 @@
 		- thepiratebay: [proxied](https://freeproxy.io/o.php?u=https://thepiratebay.org), [https://thepiratebay.org](https://thepiratebay.org)
 		- torrentgalaxy: [proxied](https://freeproxy.io/o.php?u=https://torrentgalaxy.to/), [https://torrentgalaxy.to/](https://torrentgalaxy.to/)
 	- [https://uflix.cc](https://uflix.cc/) (for tor browser only)
+- [Glitch Shut Down](https://blog.glitch.com/post/changes-are-coming-to-glitch)
 - **Tech Journal & Blogging:** [Click here](tech.html) \| [Old feed](https://github.com/sahilrajput03/sahilrajput03/blob/main/feed.md)
 - **General Blogging:** [Click here](https://docs.google.com/document/d/18ci6kbQse3vwl3OoIXLee1ACkHNwN1Bj03l3Zs2PVtI/edit?tab=t.fjrkl2aasat#heading=h.n9bge0scwmnc)
 - What does utm_source stands for? [ChatGPT](https://chatgpt.com/c/68da9f8a-f7a8-8328-b71e-8753b24743af)
