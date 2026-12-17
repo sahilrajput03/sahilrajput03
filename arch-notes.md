@@ -429,52 +429,7 @@ export CAPACITOR_ANDROID_STUDIO_PATH=/usr/bin/android-studio
 
 ## Setup softwares quickly (♥ _please_keep_this_post _top)
 
-```bash
-sudo pacman -S vlc obs-studio docker qbittorrent docker-compose tmux
-# To make docker work
-sudo systemctl enable docker.service
-sudo systemctl start docker
-sudo chmod 666 /var/run/docker.sock
-# PLEASE REBOOT(reboot means reboot and not just logout and login) THE SYSTEM ONCE PLEASE TO BE ABLE TO GET DOCKER FUNCTIONING. src: https://stackoverflow.com/a/55911400/10012446
-
-# IMPORTANT: Add your user to docker group so that I don't need to run `sudo chmod 666 /var/run/docker.sock` after on each system boot
-sudo usermod -aG docker $USER
-# **NOTE**: You need logout and login so that user is added successfully to docker group
-# Veify if user is added successfully to docker gropu
-groups | grep docker
-# OUTPUT: sys network power libvirt autologin docker lp wheel array # Here we can see the `docker` entry here now.
-
-yay -S google-chrome skypeforlinux-stable-bin visual-studio-code-bin mongodb-compass postman-bin nvm android-studio
-
-# Make nvm accessible via cli
-echo 'source /usr/share/nvm/init-nvm.sh' >> ~/.bashrc
-source /usr/share/nvm/init-nvm.sh
-# For NVM notes, please refer - https://github.com/sahilrajput03/nvm-autoswitching/blob/main/README.md
-
-
-# First install andoid studio by running below command
-android-studio
-# Also add below line to your .bashrc file
-export ANDROID_SDK_ROOT=$HOME/Android/Sdk
-# install java/javac in system.
-sudo pacman -S jre11-openjdk
-java --version
-# install jdk
-sudo pacman -S jdk11-openjdk
-javac --version
-
-#########
-#### NOTE for capacitor v5: you have to use `jdk17-openjdk` and `jre17-openjdk`
-# And add below line in .bashrc to make use version 17 (this would work along with version 11 installed)
-export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
-#########
-
-# Now to make `adb` and `emulator` accessible via cli, we can run below commands
-sudo ln -s ~/Android/Sdk/platform-tools/adb /bin/adb
-sudo ln -s ~/Android/Sdk/emulator/emulator /bin/emulator
-
-# ♥ IMPORTANT (capacitor): If you are getting error while building an apk with capacitor `ERR_UNSUITABLE_API_INSTALLATION`, you must install sdk for Android 10 to fix it. (see screenshot help below on this page)
-```
+Moved to Google Doc. (17 Dec 2026)
 
 ## Get bios version date
 
