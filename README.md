@@ -415,7 +415,7 @@ cat /dev/null
 		- ❤️ VERCEL: Official Demo of Client Side Rendering, Server Side Rendering, Static Site Generation and Incremental Static Regeneration: [Click here](https://csr-ssr-ssg-ssr.vercel.app/)
 	- Learn Heroku Deployment: [Click here](https://docs.google.com/document/d/1kOb-RUSLnHntLu_e0Fkqfk4XYktMSv3hHClChYbiSC0/edit?tab=t.u5fpeylj0pob#heading=h.ph1dl1r1o40m)
 - **Learn User Management and Permissions** - [Click here](https://docs.google.com/document/d/1peofLDv8DlPUg_88r9RnB7rkrPcVLH12Fm7sG44JT0E/edit?tab=t.0#heading=h.e6i7bkol4bkr) (Tags: #User Permissions)
-- **Learn using nvm, bcoz WHY NOT?**: [Click here](https://github.com/sahilrajput03/nvm-autoswitching/)
+- **NVM (Why?)**: [Github Repo](https://github.com/sahilrajput03/nvm-autoswitching/), [Google Doc](https://docs.google.com/document/d/17XV7gFZ2_rsPGg8uoDY8B1_fB06jsMuHx3O8gS3V6Q0/edit?tab=t.7qrxrv9y0q9f#heading=h.nx362yyeym91)
 - **Favourite youtube channels**: [Click here](https://github.com/sahilrajput03/sahilrajput03/blob/master/courses-list.md#awesome-tech-youtube-channels)
 - **Learn WebRTC:** [Click here](https://github.com/sahilrajput03/sahilrajput03/blob/main/learn-webrtc.md)
 - **Learn Nextjs:** [Click here](https://github.com/sahilrajput03/nextjs-examples-testing)
