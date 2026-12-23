@@ -813,21 +813,7 @@ Source: [https://stackoverflow.com/a/3427931/10012446](https://stackoverflow.com
 
 ## Search for text in all files recursively blazingly fast
 
-```bash
-searchTextInFilesRecursively sops
-# Output:
-./manifestsORIGINAL/secret.enc.yaml:sops:
-./manifests/secret.enc.yaml:sops:
-
-# fyi:
-type searchTextInFilesRecursively
-# Output:
-searchTextInFilesRecursively is a function
-searchTextInFilesRecursively ()
-{
-    grep --color=auto -r --exclude-dir={node_modules,.idea,.git} "$@" .
-}
-```
+Moved to Learn Grep in your archlinux google doc. 23 Dec 2026
 
 ## `test` in bash
 
